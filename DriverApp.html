@@ -2051,7 +2051,7 @@
                         <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Mål</span>
                         <div class="mt-2">
                             <div class="text-xl font-bold autofit-number" x-text="formatCurrency(calculateWeeklyGoal(selectedWeek))"></div>
-                            <div class="text-[10px] text-gray-400 mt-0.5"><span x-text="calculateUniqueDays(selectedWeek)"></span> dagar à <span x-text="getWeeklyData().centralPris"></span></div>
+                            <div class="text-[10px] text-gray-400 mt-0.5" x-text="getGoalSubtitle()"></div>
                         </div>
                     </div>
                     <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card">
@@ -2065,7 +2065,7 @@
                         <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Godkänd</span>
                         <div class="mt-2">
                             <div class="text-xl font-bold text-purple-600 autofit-number" x-text="formatCurrency(calculateApprovedTotal())"></div>
-                            <div class="text-[10px] text-gray-400 mt-0.5 tracking-tight">Max <span x-text="getWeeklyData().centralPris"></span>/dag</div>
+                            <div class="text-[10px] text-gray-400 mt-0.5 tracking-tight" x-text="getApprovedSubtitle()"></div>
                         </div>
                     </div>
                     <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card">
@@ -2251,9 +2251,19 @@
                             <div class="flex items-center justify-center gap-1">
                                 <span class="text-gray-400 text-xs">💰</span>
                                 <span class="text-lg font-black autofit-number" 
-                                      :class="getDayTotal(date) >= getWeeklyData().centralPris ? 'text-emerald-400' : 'text-rose-400'"
+                                      :class="isDayTargetMet(date) ? 'text-emerald-400' : 'text-rose-400'"
                                       x-text="formatCurrency(getDayTotal(date))"></span>
                             </div>
+
+                            <template x-if="isPeriodWeek(selectedWeek)">
+                                <div class="mt-1 space-y-0.5">
+                                    <template x-for="p in getDayPeriods(date)" :key="date + p">
+                                        <div class="text-[10px] font-bold text-center"
+                                             :class="getDayPeriodRemaining(date, p) <= 0 ? 'text-emerald-500' : 'text-rose-400'"
+                                             x-text="getPeriodShort(p) + ' ' + formatCurrency(getDayPeriodTotal(date, p)) + (getDayPeriodRemaining(date, p) > 0 ? ' · Kvar ' + formatCurrency(getDayPeriodRemaining(date, p)) : ' ✓')"></div>
+                                    </template>
+                                </div>
+                            </template>
 
                             <template x-if="getDayExtraTotal(date) > 0">
                                 <div class="mt-1 text-[10px] text-rose-300 text-center font-bold" x-text="'🎁 Extra: ' + formatCurrency(getDayExtraTotal(date))"></div>
@@ -2261,7 +2271,7 @@
                             
                             <!-- نص صغير للمقارنة -->
                             <div class="mt-1 text-[8px] text-gray-300 text-center" 
-                                 x-text="'centralpris: ' + formatCurrency(getWeeklyData().centralPris)"></div>
+                                 x-text="getDayCardHint(date)"></div>
                         </div>
                     </template>
                 </div>
@@ -2334,6 +2344,40 @@
                     </div>
                     <div class="form-grid-equal">
                         <div class="input-group">
+                            <div class="label" x-text="getPeriodLabel(selectedWeek, 'fm')"></div>
+                            <div class="field-inline emphasis">
+                                <input type="text" id="weeklydata-fmpris-input" x-model.number="getWeeklyData().fmPris" @input="saveWeeklyData()"
+                                       inputmode="numeric" autocomplete="off" placeholder="0">
+                            </div>
+                            <div class="flex items-center justify-start gap-1 mt-2 text-[12px] font-bold text-slate-500" style="flex-wrap:nowrap;">
+                                <span class="mr-1">Tid</span>
+                                <input type="time" class="rounded-lg border border-slate-200 bg-white px-1 py-1 text-[12px] font-bold text-slate-700" style="width:7.5rem;min-width:7.5rem;flex:0 0 auto;padding:4px 10px;overflow:visible;text-overflow:clip;"
+                                       :value="getPeriodTime(selectedWeek, 'fmFrom')" @change="setPeriodTime('fmFrom', $event.target.value)">
+                                <span>–</span>
+                                <input type="time" class="rounded-lg border border-slate-200 bg-white px-1 py-1 text-[12px] font-bold text-slate-700" style="width:7.5rem;min-width:7.5rem;flex:0 0 auto;padding:4px 10px;overflow:visible;text-overflow:clip;"
+                                       :value="getPeriodTime(selectedWeek, 'fmTo')" @change="setPeriodTime('fmTo', $event.target.value)">
+                            </div>
+                            <div x-show="!isPeriodRangeValid(selectedWeek, 'fm')" class="text-[10px] font-bold text-rose-500 mt-1">Starttiden måste vara före sluttiden.</div>
+                        </div>
+                        <div class="input-group">
+                            <div class="label" x-text="getPeriodLabel(selectedWeek, 'em')"></div>
+                            <div class="field-inline emphasis">
+                                <input type="text" id="weeklydata-empris-input" x-model.number="getWeeklyData().emPris" @input="saveWeeklyData()"
+                                       inputmode="numeric" autocomplete="off" placeholder="0">
+                            </div>
+                            <div class="flex items-center justify-start gap-1 mt-2 text-[12px] font-bold text-slate-500" style="flex-wrap:nowrap;">
+                                <span class="mr-1">Tid</span>
+                                <input type="time" class="rounded-lg border border-slate-200 bg-white px-1 py-1 text-[12px] font-bold text-slate-700" style="width:7.5rem;min-width:7.5rem;flex:0 0 auto;padding:4px 10px;overflow:visible;text-overflow:clip;"
+                                       :value="getPeriodTime(selectedWeek, 'emFrom')" @change="setPeriodTime('emFrom', $event.target.value)">
+                                <span>–</span>
+                                <input type="time" class="rounded-lg border border-slate-200 bg-white px-1 py-1 text-[12px] font-bold text-slate-700" style="width:7.5rem;min-width:7.5rem;flex:0 0 auto;padding:4px 10px;overflow:visible;text-overflow:clip;"
+                                       :value="getPeriodTime(selectedWeek, 'emTo')" @change="setPeriodTime('emTo', $event.target.value)">
+                            </div>
+                            <div x-show="!isPeriodRangeValid(selectedWeek, 'em')" class="text-[10px] font-bold text-rose-500 mt-1">Starttiden måste vara före sluttiden.</div>
+                        </div>
+                    </div>
+                    <div class="form-grid-equal">
+                        <div class="input-group" x-show="!isPeriodWeek(selectedWeek) && (parseFloat(getWeeklyData().centralPris) || 0) > 0">
                             <div class="label">Central Pris (Per dag)</div>
                             <div class="field-inline emphasis">
                                 <input type="text" id="weeklydata-centralpris-input" x-model.number="getWeeklyData().centralPris" @input="saveWeeklyData()"
@@ -2348,6 +2392,9 @@
                             </div>
                         </div>
                     </div>
+                </div>
+                <div x-show="getOutsidePeriodOrders(selectedWeek).length > 0" class="rounded-2xl bg-rose-50 border border-rose-100 p-3 text-xs font-bold text-rose-600">
+                    <span x-text="'⚠️ ' + getOutsidePeriodOrders(selectedWeek).length + ' order startar utanför ersättningstiderna och räknas inte i Ersättning.'"></span>
                 </div>
                 <div class="space-y-3">
                     <template x-for="order in filteredOrders()" :key="order.id">
@@ -2411,10 +2458,12 @@
                                     </button>
                                 </div>
                             </div>
+                            <div x-show="(order.notering || '').trim()" class="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800" style="white-space:pre-wrap;word-break:break-word;" x-text="'📝 ' + (order.notering || '')"></div>
                             <div class="history-order-summary">
                                 <div class="text-center">
                                     <p class="text-[9px] text-gray-400 font-bold uppercase">Tid</p>
                                     <p class="font-bold text-xs" x-text="order.starttid + '-' + order.sluttid"></p>
+                                    <p x-show="isPeriodWeek(order.veckoNu)" class="text-[10px] font-black" :class="getOrderPeriod(order) ? 'text-blue-500' : 'text-rose-500'" x-text="getOrderPeriodBadge(order)"></p>
                                 </div>
                                 <div class="text-center">
                                     <p class="text-[9px] text-gray-400 font-bold uppercase">Min</p>
@@ -2671,6 +2720,13 @@
                     <div class="font-mono text-xs text-gray-500">
                         Resultat = Ersättning − Utbetalt
                     </div>
+                    <div class="font-bold pt-2">Förmiddag / Eftermiddag</div>
+                    <div class="text-xs text-gray-500 font-bold">
+                        När veckan har pris för Förmiddag eller Eftermiddag räknas varje pass för sig (dag + period). Perioden bestäms av orderns starttid. Ordrar som startar utanför tiderna räknas inte.
+                    </div>
+                    <div class="font-mono text-xs text-gray-500">
+                        Godkända = Σ per pass (min(passSumma, periodpris))
+                    </div>
                 </div>
 
                 <div class="bg-blue-50 rounded-xl p-4 text-sm text-gray-700 space-y-2">
@@ -2742,12 +2798,28 @@
                                 <button type="button" class="kbd-toggle" @click.prevent.stop="window.toggleKeyboardMode('quickcalc-car-input', $event.currentTarget)">🔤</button>
                             </div>
                         </label>
-                        <label class="block">
+                        <label class="block" x-show="!isQuickCalcPeriodMode() && (parseFloat(quickCalcDraft.centralPris) || 0) > 0">
                             <span class="text-[11px] font-bold text-gray-400 uppercase ml-1">Central pris</span>
                             <div class="field-inline emphasis mt-1">
                                 <input type="text" id="quickcalc-central-input" x-model="quickCalcDraft.centralPris" @input.debounce.300ms="saveQuickCalcStorage()"
                                        inputmode="numeric" autocomplete="off">
                                 <button type="button" class="kbd-toggle" @click.prevent.stop="window.toggleKeyboardMode('quickcalc-central-input', $event.currentTarget)">🔤</button>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="form-grid-equal">
+                        <label class="block">
+                            <span class="text-[11px] font-bold text-gray-400 uppercase ml-1">AM – Förmiddag (pris)</span>
+                            <div class="field-inline emphasis mt-1">
+                                <input type="text" id="quickcalc-fm-input" x-model="quickCalcDraft.fmPris" @input.debounce.300ms="saveQuickCalcStorage()"
+                                       inputmode="numeric" autocomplete="off" placeholder="0">
+                            </div>
+                        </label>
+                        <label class="block">
+                            <span class="text-[11px] font-bold text-gray-400 uppercase ml-1">PM – Eftermiddag (pris)</span>
+                            <div class="field-inline emphasis mt-1">
+                                <input type="text" id="quickcalc-em-input" x-model="quickCalcDraft.emPris" @input.debounce.300ms="saveQuickCalcStorage()"
+                                       inputmode="numeric" autocomplete="off" placeholder="0">
                             </div>
                         </label>
                     </div>
@@ -2793,6 +2865,14 @@
                                     <input type="text" :id="'quickcalc-price-' + line.id" x-model="line.price" @input.debounce.300ms="saveQuickCalcStorage()"
                                            inputmode="numeric" autocomplete="off">
                                     <button type="button" class="kbd-toggle" @click.prevent.stop="window.toggleKeyboardMode('quickcalc-price-' + line.id, $event.currentTarget)">🔤</button>
+                                </div>
+                                <div x-show="isQuickCalcPeriodMode()" class="flex gap-1 mt-1">
+                                    <button type="button" @click.prevent.stop="setQuickCalcLinePeriod(line.id, 'fm')"
+                                            class="flex-1 rounded-lg py-1 text-[11px] font-black border"
+                                            :class="line.period !== 'em' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-500 border-slate-200'">AM</button>
+                                    <button type="button" @click.prevent.stop="setQuickCalcLinePeriod(line.id, 'em')"
+                                            class="flex-1 rounded-lg py-1 text-[11px] font-black border"
+                                            :class="line.period === 'em' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-500 border-slate-200'">PM</button>
                                 </div>
                             </label>
                             <div class="quickcalc-row-tools">
@@ -3041,7 +3121,7 @@
                 </template>
 
                 <div class="input-group">
-                    <div class="label">Sök (Pass / Slinga)</div>
+                    <div class="label">Sök (Pass / Slinga / Notering)</div>
                     <div class="field-inline emphasis mt-1">
                         <input type="text" id="driving-search-input" x-model="drivingSearch" placeholder="Sök..." autocomplete="off">
                         <button type="button" class="kbd-toggle" x-show="(drivingSearch || '').trim().length > 0" @click.prevent.stop="drivingSearch = ''">✕</button>
@@ -3206,6 +3286,7 @@
                                 </button>
                             </div>
                         </div>
+                        <div x-show="(entry.notering || '').trim()" class="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800" style="white-space:pre-wrap;word-break:break-word;" x-text="'📝 ' + (entry.notering || '')"></div>
                         <div class="history-order-summary">
                             <div class="text-center">
                                 <p class="text-[9px] text-gray-400 font-bold uppercase">Tid</p>
@@ -3351,6 +3432,16 @@
                     <div class="input-group"><div class="label">Start</div><div class="time-shell"><input type="time" id="order-start-time" x-model="newOrder.starttid" required></div></div>
                     <div class="input-group"><div class="label">Slut</div><div class="time-shell"><input type="time" id="order-slut-time" x-model="newOrder.sluttid" required></div></div>
                 </div>
+                <div class="input-group mt-3">
+                    <div class="label">Notering (valfritt)</div>
+                    <textarea x-model="newOrder.notering" rows="2" maxlength="500" placeholder="Skriv en notering..."
+                              class="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm" style="resize:vertical;"></textarea>
+                </div>
+                <template x-if="getNewOrderPeriodInfo()">
+                    <div class="mt-3 rounded-xl p-3 text-xs font-bold"
+                         :class="getNewOrderPeriodInfo().ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'"
+                         x-text="getNewOrderPeriodInfo().text"></div>
+                </template>
                 <button type="submit" id="tour-order-save" class="w-full ios-btn-blue py-4 text-lg shadow-lg shadow-blue-500/20 mt-4">Spara Körpass</button>
             </form>
         </div>
@@ -3422,6 +3513,11 @@
                 <div class="time-grid">
                     <div class="input-group"><div class="label">Start</div><div class="time-shell"><input type="time" id="driving-form-start-time" x-model="drivingDraft.starttid" required></div></div>
                     <div class="input-group"><div class="label">Slut</div><div class="time-shell"><input type="time" id="driving-form-slut-time" x-model="drivingDraft.sluttid" required></div></div>
+                </div>
+                <div class="input-group mt-3">
+                    <div class="label">Notering (valfritt)</div>
+                    <textarea x-model="drivingDraft.notering" rows="2" maxlength="500" placeholder="Skriv en notering..."
+                              class="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm" style="resize:vertical;"></textarea>
                 </div>
                 <button type="submit" id="tour-driving-save" class="w-full ios-btn-blue py-4 text-lg shadow-lg shadow-blue-500/20 mt-4">Spara Körpass</button>
             </form>
@@ -3566,14 +3662,14 @@
                 confirmModal: { show: false, title: '', message: '', action: null, icon: '🗑️', tone: 'danger', confirmText: 'Ja, Radera', cancelText: 'Avbryt', confirmStyle: '' },
                 addChooserModal: { show: false },
                 weekModal: { show: false, value: '' },
-                newOrder: { datum: '', zoneNu: '', korpass: '', starttid: '08:00', sluttid: '16:00', pris: 0, kontant: 0, aktiv: true, extra: false },
+                newOrder: { datum: '', zoneNu: '', korpass: '', starttid: '08:00', sluttid: '16:00', pris: 0, kontant: 0, aktiv: true, extra: false, notering: '' },
                 quickCalcDraft: null,
                 quickCalcRecords: [],
                 quickCalcEditingId: null,
                 drivingEntries: [],
                 drivingPeriod: { from: '', to: '' },
                 drivingSearch: '',
-                drivingDraft: { date: '', zoneNu: '', korpass: '', starttid: '08:00', sluttid: '16:00', price: 0, kontant: 0, active: true },
+                drivingDraft: { date: '', zoneNu: '', korpass: '', starttid: '08:00', sluttid: '16:00', price: 0, kontant: 0, active: true, notering: '' },
                 arbeteNotificationPhone: '',
                 kontantTransactions: [],
                 kontantPaymentDraft: { amount: 0, date: '', note: '' },
@@ -4178,6 +4274,9 @@
                 },
 
                 getDayRemaining(date) {
+                    if (this.isPeriodWeek(this.selectedWeek)) {
+                        return this.getDayPeriods(date).reduce((sum, p) => sum + this.getDayPeriodRemaining(date, p), 0);
+                    }
                     const centralPris = parseFloat(this.getWeeklyData().centralPris) || 0;
                     const remaining = centralPris - this.getDayTotal(date);
                     return remaining > 0 ? remaining : 0;
@@ -4413,7 +4512,8 @@
                         pris: totalPris,
                         kontant: this.normalizeKontantValue(order.kontant, totalPris),
                         aktiv: order.aktiv !== false,
-                        extra: !!order.extra
+                        extra: !!order.extra,
+                        notering: (order.notering || '').toString().trim()
                     };
                 },
 
@@ -5008,11 +5108,7 @@
                     const weeklyData = this.getWeeklyData();
                     const uniqueDays = this.calculateUniqueDays(this.selectedWeek);
                     const activeDates = this.getActiveDays();
-                    const dayLines = activeDates.map(date => {
-                        const dayTotal = this.formatCurrency(this.getDayTotal(date));
-                        const dayRemaining = this.formatCurrency(this.getDayRemaining(date));
-                        return `${date} | ${dayTotal} | Kvar: ${dayRemaining}`;
-                    });
+                    const dayLines = activeDates.map(date => this.buildDayShareLine(date, false));
                     const approvedTotal = this.calculateWeeklyApprovedTotal(this.selectedWeek);
                     const extraTotal = this.calculateWeeklyExtraTotal(this.selectedWeek);
                     const compensation = this.calculateWeeklyCompensation(this.selectedWeek);
@@ -5238,7 +5334,8 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                         kontant: this.normalizeKontantValue(data.kontant, totalPrice),
                         active: data.active !== false && data.aktiv !== false,
                         copiedFromErsattning: !!data.copiedFromErsattning,
-                        sourceOrderId: data.sourceOrderId || null
+                        sourceOrderId: data.sourceOrderId || null,
+                        notering: (data.notering || '').toString()
                     };
                 },
 
@@ -5352,7 +5449,8 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                         sluttid: '16:00',
                         price: 0,
                         kontant: 0,
-                        active: true
+                        active: true,
+                        notering: ''
                     };
                 },
 
@@ -5382,7 +5480,8 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                         kontant: this.normalizeKontantValue(o.kontant, o.pris),
                         active: o.aktiv !== false,
                         copiedFromErsattning: true,
-                        sourceOrderId: o.id || null
+                        sourceOrderId: o.id || null,
+                        notering: (o.notering || '').toString()
                     });
                     const key = this.getDrivingImportKey(payload);
                     const existingKeys = new Set((this.drivingEntries || []).map(entry => this.getDrivingImportKey(entry)));
@@ -5434,7 +5533,8 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                         sluttid: (entry.sluttid || '16:00').toString(),
                         price: this.normalizeNumberValue(entry.price, 0),
                         kontant: this.normalizeKontantValue(entry.kontant, entry.price),
-                        active: entry.active !== false
+                        active: entry.active !== false,
+                        notering: (entry.notering || '').toString()
                     };
                     this.showDrivingForm = true;
                 },
@@ -5449,7 +5549,8 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                         sluttid: (this.drivingDraft?.sluttid || '16:00').toString(),
                         price: this.normalizeNumberValue(this.drivingDraft?.price, 0),
                         kontant: this.normalizeKontantValue(this.drivingDraft?.kontant, this.drivingDraft?.price),
-                        active: this.drivingDraft?.active !== false
+                        active: this.drivingDraft?.active !== false,
+                        notering: (this.drivingDraft?.notering || '').toString().trim()
                     });
                     if (!payload.korpass) {
                         alert('Fyll i Körpass.');
@@ -5517,7 +5618,8 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                     return entries.filter(entry => {
                         const pass = (entry?.korpass || '').toString().trim().toLowerCase();
                         const slinga = this.formatZoneValue(entry?.zoneNu).toString().trim().toLowerCase();
-                        return pass.includes(q) || slinga.includes(q);
+                        const notering = (entry?.notering || '').toString().toLowerCase();
+                        return pass.includes(q) || slinga.includes(q) || notering.includes(q);
                     });
                 },
 
@@ -5877,8 +5979,26 @@ Kontant-order totalt: ${totals.kontantOrders}`;
                         date: (data.date || '').toString(),
                         price: data.price ?? '',
                         active: data.active !== false && data.aktiv !== false,
-                        extra: !!data.extra
+                        extra: !!data.extra,
+                        period: data.period === 'em' ? 'em' : 'fm'
                     };
+                },
+
+                isQuickCalcPeriodMode(source = null) {
+                    const draft = source || this.quickCalcDraft || {};
+                    return (parseFloat(draft.fmPris) || 0) > 0 || (parseFloat(draft.emPris) || 0) > 0;
+                },
+
+                hasQuickCalcPrice(source = null) {
+                    const draft = source || this.quickCalcDraft || {};
+                    return this.isQuickCalcPeriodMode(draft) || (parseFloat(draft.centralPris) || 0) > 0;
+                },
+
+                setQuickCalcLinePeriod(lineId, period) {
+                    const line = (this.quickCalcDraft?.lines || []).find(item => item.id === lineId);
+                    if (!line) return;
+                    line.period = period === 'em' ? 'em' : 'fm';
+                    this.saveQuickCalcStorage();
                 },
 
                 normalizeQuickCalcDraft(draft = {}) {
@@ -5887,6 +6007,8 @@ Kontant-order totalt: ${totals.kontantOrders}`;
                         driverName: (draft.driverName || '').toString(),
                         carNumber: (draft.carNumber || '').toString(),
                         centralPris: draft.centralPris ?? '',
+                        fmPris: draft.fmPris ?? '',
+                        emPris: draft.emPris ?? '',
                         utbetalt: draft.utbetalt ?? '',
                         lines: lines.length > 0
                             ? lines.map(line => this.createQuickCalcLine(line))
@@ -5955,6 +6077,23 @@ Kontant-order totalt: ${totals.kontantOrders}`;
 
                 getQuickCalcGroupedDays(source = null) {
                     const draft = source || this.quickCalcDraft || this.normalizeQuickCalcDraft();
+                    if (this.isQuickCalcPeriodMode(draft)) {
+                        const pg = {};
+                        (draft.lines || []).forEach(line => {
+                            const date = (line.date || '').toString().trim();
+                            if (!date || line.active === false || !!line.extra) return;
+                            const period = line.period === 'em' ? 'em' : 'fm';
+                            const key = date + '|' + period;
+                            if (!pg[key]) pg[key] = { date, period, total: 0 };
+                            pg[key].total += parseFloat(line.price) || 0;
+                        });
+                        return Object.values(pg)
+                            .sort((a, b) => (new Date(a.date) - new Date(b.date)) || (a.period === 'fm' ? -1 : 1))
+                            .map(g => {
+                                const pris = parseFloat(g.period === 'fm' ? draft.fmPris : draft.emPris) || 0;
+                                return { ...g, pris, remaining: Math.max(pris - g.total, 0) };
+                            });
+                    }
                     const groups = {};
                     (draft.lines || []).forEach(line => {
                         const date = (line.date || '').toString().trim();
@@ -5973,16 +6112,22 @@ Kontant-order totalt: ${totals.kontantOrders}`;
                 },
 
                 calculateQuickCalcUniqueDays(source = null) {
-                    return this.getQuickCalcGroupedDays(source).length;
+                    return new Set(this.getQuickCalcGroupedDays(source).map(g => g.date)).size;
                 },
 
                 calculateQuickCalcGoal(source = null) {
                     const draft = source || this.quickCalcDraft || {};
+                    if (this.isQuickCalcPeriodMode(draft)) {
+                        return this.getQuickCalcGroupedDays(draft).reduce((sum, g) => sum + g.pris, 0);
+                    }
                     return (parseFloat(draft.centralPris) || 0) * this.calculateQuickCalcUniqueDays(draft);
                 },
 
                 calculateQuickCalcApproved(source = null) {
                     const draft = source || this.quickCalcDraft || {};
+                    if (this.isQuickCalcPeriodMode(draft)) {
+                        return this.getQuickCalcGroupedDays(draft).reduce((sum, g) => sum + Math.min(g.total, g.pris), 0);
+                    }
                     const centralPris = parseFloat(draft.centralPris) || 0;
                     return this.getQuickCalcGroupedDays(draft)
                         .reduce((sum, day) => sum + Math.min(day.total, centralPris), 0);
@@ -6027,7 +6172,7 @@ Kontant-order totalt: ${totals.kontantOrders}`;
                     const companyDriverNumber = (this.companyInfo?.driverNumber || '').toString().trim();
                     const groupedDays = this.getQuickCalcGroupedDays(draft);
                     const extraTotal = this.calculateQuickCalcExtraTotal(draft);
-                    const dayLines = groupedDays.map(day => `${day.date} | ${this.formatCurrency(day.total)} | 🔴 Kvar: ${this.formatCurrency(day.remaining)}`);
+                    const dayLines = groupedDays.map(day => `${day.date}${day.period ? ' ' + this.getPeriodShort(day.period) : ''} | ${this.formatCurrency(day.total)} | 🔴 Kvar: ${this.formatCurrency(day.remaining)}`);
                     const helloLine = driver ? `Hej ${driver}!` : 'Hej!';
                     const carLine = car ? `🚗 Bil: ${car}` : '';
                     const topBlock = carLine ? `${helloLine}\n${carLine}` : helloLine;
@@ -6072,8 +6217,8 @@ ${bottomLines.join('\n')}`;
                     const groupedDays = this.getQuickCalcGroupedDays();
                     const centralPris = parseFloat(this.quickCalcDraft?.centralPris) || 0;
                     const extraTotal = this.calculateQuickCalcExtraTotal();
-                    if ((groupedDays.length === 0 && extraTotal <= 0) || (groupedDays.length > 0 && centralPris <= 0)) {
-                        alert('Fyll i minst en aktiv rad med datum och pris. Central pris krävs när vanliga rader används.');
+                    if ((groupedDays.length === 0 && extraTotal <= 0) || (groupedDays.length > 0 && !this.hasQuickCalcPrice(this.quickCalcDraft))) {
+                        alert('Fyll i minst en aktiv rad med datum och pris. Pris (Förmiddag/Eftermiddag eller Central pris) krävs när vanliga rader används.');
                         return;
                     }
 
@@ -6148,8 +6293,8 @@ ${bottomLines.join('\n')}`;
                     const groupedDays = this.getQuickCalcGroupedDays(source);
                     const centralPris = parseFloat(source.centralPris) || 0;
                     const extraTotal = this.calculateQuickCalcExtraTotal(source);
-                    if ((groupedDays.length === 0 && extraTotal <= 0) || (groupedDays.length > 0 && centralPris <= 0)) {
-                        alert('Fyll i minst en aktiv rad med datum och pris. Central pris krävs när vanliga rader används.');
+                    if ((groupedDays.length === 0 && extraTotal <= 0) || (groupedDays.length > 0 && !this.hasQuickCalcPrice(source))) {
+                        alert('Fyll i minst en aktiv rad med datum och pris. Pris (Förmiddag/Eftermiddag eller Central pris) krävs när vanliga rader används.');
                         return;
                     }
                     this.view = 'quickcalc';
@@ -6193,8 +6338,178 @@ ${bottomLines.join('\n')}`;
 
                 calculateWeeklyGoal(w) {
                     const settings = this.weeklySettings[w] || { centralPris: 0, summan: 0 };
+                    if (this.isPeriodWeek(w)) {
+                        return this.getWeeklyPeriodBuckets(w)
+                            .reduce((sum, b) => sum + this.getPeriodPris(w, b.period), 0);
+                    }
                     const uniqueDays = this.calculateUniqueDays(w);
                     return (parseFloat(settings.centralPris) || 0) * uniqueDays;
+                },
+
+                // ===== Ersättning per period (Förmiddag 06–09 / Eftermiddag 12–16) =====
+                // Standardtider (används om veckan inte har egna tider)
+                ersattningPeriodDefaults: { fmFrom: '06:00', fmTo: '09:00', emFrom: '12:00', emTo: '16:00' },
+
+                timeToMinutes(raw) {
+                    const parts = (raw || '').toString().split(':').map(Number);
+                    if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
+                    return parts[0] * 60 + parts[1];
+                },
+
+                // Veckans egna tider → annars senaste tidigare vecka med tider → annars standard.
+                // Ändring gäller framåt: tidigare veckor påverkas aldrig.
+                getPeriodTime(w, field) {
+                    const own = (this.weeklySettings[w] || {})[field];
+                    if (own) return own;
+                    const earlier = Object.keys(this.weeklySettings)
+                        .map(Number)
+                        .filter(k => !isNaN(k) && k < Number(w) && (this.weeklySettings[k] || {})[field])
+                        .sort((a, b) => b - a);
+                    if (earlier.length) return this.weeklySettings[earlier[0]][field];
+                    return this.ersattningPeriodDefaults[field];
+                },
+
+                setPeriodTime(field, value) {
+                    if (!value) return;
+                    this.getWeeklyData()[field] = value;
+                    this.saveWeeklyData();
+                },
+
+                isPeriodRangeValid(w, period) {
+                    const from = this.timeToMinutes(this.getPeriodTime(w, period + 'From'));
+                    const to = this.timeToMinutes(this.getPeriodTime(w, period + 'To'));
+                    return from !== null && to !== null && from < to;
+                },
+
+                getPeriodLabel(w, period) {
+                    const name = period === 'fm' ? 'AM – Förmiddag' : 'PM – Eftermiddag';
+                    return name + ' ' + this.getPeriodTime(w, period + 'From') + '–' + this.getPeriodTime(w, period + 'To');
+                },
+
+                getOrderPeriod(order) {
+                    const m = this.timeToMinutes(order?.starttid);
+                    if (m === null) return null;
+                    const w = order?.veckoNu;
+                    for (const key of ['fm', 'em']) {
+                        const from = this.timeToMinutes(this.getPeriodTime(w, key + 'From'));
+                        const to = this.timeToMinutes(this.getPeriodTime(w, key + 'To'));
+                        if (from !== null && to !== null && m >= from && m < to) return key;
+                    }
+                    return null;
+                },
+
+                getPeriodPris(w, period) {
+                    const settings = this.weeklySettings[w] || {};
+                    const value = period === 'fm' ? settings.fmPris : (period === 'em' ? settings.emPris : 0);
+                    return parseFloat(value) || 0;
+                },
+
+                isPeriodWeek(w) {
+                    return this.getPeriodPris(w, 'fm') > 0 || this.getPeriodPris(w, 'em') > 0;
+                },
+
+                getWeeklyPeriodBuckets(w) {
+                    const buckets = {};
+                    this.orders
+                        .filter(o => o.veckoNu == w && o.aktiv && !o.extra)
+                        .forEach(o => {
+                            const period = this.getOrderPeriod(o);
+                            if (!period) return;
+                            const key = o.datum + '|' + period;
+                            if (!buckets[key]) buckets[key] = { date: o.datum, period, total: 0 };
+                            buckets[key].total += (parseFloat(o.pris) || 0);
+                        });
+                    return Object.values(buckets);
+                },
+
+                getPeriodShort(period) {
+                    return period === 'fm' ? 'AM' : (period === 'em' ? 'PM' : '');
+                },
+
+                getOrderPeriodBadge(order) {
+                    const p = this.getOrderPeriod(order);
+                    return p ? this.getPeriodShort(p) : 'Utanför tid';
+                },
+
+                getDayPeriodOrders(date, period) {
+                    return this.getDayOrders(date).filter(o => this.getOrderPeriod(o) === period);
+                },
+
+                getDayPeriodTotal(date, period) {
+                    return this.getDayPeriodOrders(date, period)
+                        .reduce((sum, o) => sum + (parseFloat(o.pris) || 0), 0);
+                },
+
+                getDayPeriods(date) {
+                    return ['fm', 'em'].filter(p => this.getDayPeriodOrders(date, p).length > 0);
+                },
+
+                getDayPeriodRemaining(date, period) {
+                    const r = this.getPeriodPris(this.selectedWeek, period) - this.getDayPeriodTotal(date, period);
+                    return r > 0 ? r : 0;
+                },
+
+                isDayTargetMet(date) {
+                    if (this.isPeriodWeek(this.selectedWeek)) {
+                        return this.getDayPeriods(date).every(p => this.getDayPeriodRemaining(date, p) <= 0);
+                    }
+                    return this.getDayTotal(date) >= (parseFloat(this.getWeeklyData().centralPris) || 0);
+                },
+
+                getDayCardHint(date) {
+                    const w = this.selectedWeek;
+                    if (this.isPeriodWeek(w)) {
+                        return 'AM ' + this.formatCurrency(this.getPeriodPris(w, 'fm')) + ' · PM ' + this.formatCurrency(this.getPeriodPris(w, 'em'));
+                    }
+                    return 'centralpris: ' + this.formatCurrency(this.getWeeklyData().centralPris);
+                },
+
+                countPeriodPasses(w, period) {
+                    return this.getWeeklyPeriodBuckets(w).filter(b => b.period === period).length;
+                },
+
+                getGoalSubtitle() {
+                    const w = this.selectedWeek;
+                    if (this.isPeriodWeek(w)) {
+                        return this.countPeriodPasses(w, 'fm') + ' AM à ' + this.getPeriodPris(w, 'fm') + ' · '
+                            + this.countPeriodPasses(w, 'em') + ' PM à ' + this.getPeriodPris(w, 'em');
+                    }
+                    return this.calculateUniqueDays(w) + ' dagar à ' + (this.getWeeklyData().centralPris || 0);
+                },
+
+                getApprovedSubtitle() {
+                    const w = this.selectedWeek;
+                    if (this.isPeriodWeek(w)) {
+                        return 'Max AM ' + this.getPeriodPris(w, 'fm') + ' · PM ' + this.getPeriodPris(w, 'em');
+                    }
+                    return 'Max ' + (this.getWeeklyData().centralPris || 0) + '/dag';
+                },
+
+                getOutsidePeriodOrders(w) {
+                    if (!this.isPeriodWeek(w)) return [];
+                    return this.orders.filter(o => o.veckoNu == w && o.aktiv && !o.extra && !this.getOrderPeriod(o));
+                },
+
+                getNewOrderPeriodInfo() {
+                    const w = this.selectedWeek;
+                    if (!this.isPeriodWeek(w)) return null;
+                    const p = this.getOrderPeriod({ starttid: this.newOrder?.starttid, veckoNu: w });
+                    if (p) return { ok: true, text: '✅ Räknas i ' + this.getPeriodLabel(w, p) };
+                    return {
+                        ok: false,
+                        text: '⚠️ Starttiden är utanför ersättningstiderna (' + this.getPeriodLabel(w, 'fm') + ', ' + this.getPeriodLabel(w, 'em') + '). Ordern räknas inte i Ersättning.'
+                    };
+                },
+
+                buildDayShareLine(date, emoji = false) {
+                    const kvar = emoji ? '🔴 Kvar' : 'Kvar';
+                    if (this.isPeriodWeek(this.selectedWeek)) {
+                        const parts = this.getDayPeriods(date).map(p =>
+                            this.getPeriodShort(p) + ' ' + this.formatCurrency(this.getDayPeriodTotal(date, p)) + ' (' + kvar + ': ' + this.formatCurrency(this.getDayPeriodRemaining(date, p)) + ')'
+                        );
+                        return date + ' | ' + parts.join(' | ');
+                    }
+                    return date + ' | ' + this.formatCurrency(this.getDayTotal(date)) + ' | ' + kvar + ': ' + this.formatCurrency(this.getDayRemaining(date));
                 },
 
                 toggleWeekendDay(dayIdx) {
@@ -6288,6 +6603,13 @@ ${bottomLines.join('\n')}`;
                 },
 
                 saveWeeklyData() { 
+                    const w = this.selectedWeek;
+                    if (this.isPeriodWeek(w)) {
+                        const data = this.getWeeklyData();
+                        ['fmFrom', 'fmTo', 'emFrom', 'emTo'].forEach(field => {
+                            if (!data[field]) data[field] = this.getPeriodTime(w, field);
+                        });
+                    }
                     this.saveAllToStorage(); 
                 },
 
@@ -6341,7 +6663,8 @@ ${bottomLines.join('\n')}`;
                         pris: 0,
                         kontant: 0,
                         aktiv: true,
-                        extra: false
+                        extra: false,
+                        notering: ''
                     };
                 },
 
@@ -6471,6 +6794,10 @@ ${bottomLines.join('\n')}`;
                 
                 calculateWeeklyApprovedTotal(w) {
                     const settings = this.weeklySettings[w] || { centralPris: 0, summan: 0 };
+                    if (this.isPeriodWeek(w)) {
+                        return this.getWeeklyPeriodBuckets(w)
+                            .reduce((sum, b) => sum + Math.min(b.total, this.getPeriodPris(w, b.period)), 0);
+                    }
                     const cp = parseFloat(settings.centralPris) || 0;
                     const days = {};
                     this.orders
@@ -6513,11 +6840,7 @@ ${bottomLines.join('\n')}`;
                     const weeklyData = this.getWeeklyData();
                     const uniqueDays = this.calculateUniqueDays(this.selectedWeek);
                     const activeDates = this.getActiveDays();
-                    const dayLines = activeDates.map(date => {
-                        const dayTotal = this.formatCurrency(this.getDayTotal(date));
-                        const dayRemaining = this.formatCurrency(this.getDayRemaining(date));
-                        return `${date} | ${dayTotal} | 🔴 Kvar: ${dayRemaining}`;
-                    });
+                    const dayLines = activeDates.map(date => this.buildDayShareLine(date, true));
                     const dayLinesBlock = dayLines.length > 0 ? `\n\n${dayLines.join('\n')}` : '';
                     const approvedTotal = this.calculateWeeklyApprovedTotal(this.selectedWeek);
                     const extraTotal = this.calculateWeeklyExtraTotal(this.selectedWeek);
