@@ -1989,7 +1989,27 @@
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
-    </style>
+            .period-time-input {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            box-sizing: border-box;
+            -webkit-appearance: none;
+            appearance: none;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #fff;
+            padding: 6px 4px !important;
+            font-size: 14px !important;
+            font-weight: 700;
+            color: #334155;
+            text-align: center;
+            line-height: 1.2;
+            min-height: 34px;
+        }
+        .period-time-input::-webkit-date-and-time-value { text-align: center; }
+        .period-time-input::-webkit-calendar-picker-indicator { display: none; }
+</style>
 </head>
 <body x-data="app()" x-init="init()" class="min-h-screen">
 
@@ -2342,19 +2362,19 @@
                             </div>
                         </div>
                     </div>
-                    <div class="form-grid-equal">
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px;">
                         <div class="input-group">
                             <div class="label" x-text="getPeriodLabel(selectedWeek, 'fm')"></div>
                             <div class="field-inline emphasis">
                                 <input type="text" id="weeklydata-fmpris-input" x-model.number="getWeeklyData().fmPris" @input="saveWeeklyData()"
                                        inputmode="numeric" autocomplete="off" placeholder="0">
                             </div>
-                            <div class="flex items-center justify-start gap-1 mt-2 text-[12px] font-bold text-slate-500" style="flex-wrap:nowrap;">
-                                <span class="mr-1">Tid</span>
-                                <input type="time" class="rounded-lg border border-slate-200 bg-white px-1 py-1 text-[12px] font-bold text-slate-700" style="width:7.5rem;min-width:7.5rem;flex:0 0 auto;padding:4px 10px;overflow:visible;text-overflow:clip;"
+                            <div class="period-time-row" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;margin-top:8px;">
+                                <span class="text-[11px] font-bold text-slate-500">Tid</span>
+                                <input type="time" class="period-time-input"
                                        :value="getPeriodTime(selectedWeek, 'fmFrom')" @change="setPeriodTime('fmFrom', $event.target.value)">
-                                <span>–</span>
-                                <input type="time" class="rounded-lg border border-slate-200 bg-white px-1 py-1 text-[12px] font-bold text-slate-700" style="width:7.5rem;min-width:7.5rem;flex:0 0 auto;padding:4px 10px;overflow:visible;text-overflow:clip;"
+                                <span class="text-slate-500 font-bold">–</span>
+                                <input type="time" class="period-time-input"
                                        :value="getPeriodTime(selectedWeek, 'fmTo')" @change="setPeriodTime('fmTo', $event.target.value)">
                             </div>
                             <div x-show="!isPeriodRangeValid(selectedWeek, 'fm')" class="text-[10px] font-bold text-rose-500 mt-1">Starttiden måste vara före sluttiden.</div>
@@ -2365,12 +2385,12 @@
                                 <input type="text" id="weeklydata-empris-input" x-model.number="getWeeklyData().emPris" @input="saveWeeklyData()"
                                        inputmode="numeric" autocomplete="off" placeholder="0">
                             </div>
-                            <div class="flex items-center justify-start gap-1 mt-2 text-[12px] font-bold text-slate-500" style="flex-wrap:nowrap;">
-                                <span class="mr-1">Tid</span>
-                                <input type="time" class="rounded-lg border border-slate-200 bg-white px-1 py-1 text-[12px] font-bold text-slate-700" style="width:7.5rem;min-width:7.5rem;flex:0 0 auto;padding:4px 10px;overflow:visible;text-overflow:clip;"
+                            <div class="period-time-row" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;margin-top:8px;">
+                                <span class="text-[11px] font-bold text-slate-500">Tid</span>
+                                <input type="time" class="period-time-input"
                                        :value="getPeriodTime(selectedWeek, 'emFrom')" @change="setPeriodTime('emFrom', $event.target.value)">
-                                <span>–</span>
-                                <input type="time" class="rounded-lg border border-slate-200 bg-white px-1 py-1 text-[12px] font-bold text-slate-700" style="width:7.5rem;min-width:7.5rem;flex:0 0 auto;padding:4px 10px;overflow:visible;text-overflow:clip;"
+                                <span class="text-slate-500 font-bold">–</span>
+                                <input type="time" class="period-time-input"
                                        :value="getPeriodTime(selectedWeek, 'emTo')" @change="setPeriodTime('emTo', $event.target.value)">
                             </div>
                             <div x-show="!isPeriodRangeValid(selectedWeek, 'em')" class="text-[10px] font-bold text-rose-500 mt-1">Starttiden måste vara före sluttiden.</div>
