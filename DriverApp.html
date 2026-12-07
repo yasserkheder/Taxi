@@ -2318,6 +2318,21 @@
 
             <!-- SUMMARY LIST -->
             <div x-show="!showDetails" class="space-y-3">
+                <div x-show="getUnpaidWeeks().length > 0" class="ios-card p-4 luxury-list-card" style="border: 1px solid rgba(244, 63, 94, 0.25); background: rgba(255, 241, 242, 0.7);">
+                    <div class="flex justify-between items-center gap-3">
+                        <div>
+                            <p class="text-[10px] text-rose-400 font-bold uppercase tracking-wider">Ej utbetalt</p>
+                            <p class="text-[11px] text-gray-500 font-bold mt-0.5" x-text="getUnpaidWeeks().length + (getUnpaidWeeks().length === 1 ? ' vecka utan utbetalning' : ' veckor utan utbetalning')"></p>
+                        </div>
+                        <p class="font-black text-lg text-rose-500" x-text="formatCurrency(getUnpaidTotal())"></p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <template x-for="uw in getUnpaidWeeks()" :key="'unpaid-' + uw">
+                            <button type="button" @click="openHistoryWeek(uw)" class="px-3 py-1 rounded-full bg-white border border-rose-200 text-rose-600 text-[11px] font-black active:scale-95 transition-transform"
+                                    x-text="'V.' + uw + ' · ' + formatCurrency(calculateWeeklyCompensation(uw))"></button>
+                        </template>
+                    </div>
+                </div>
                 <template x-for="w in getAvailableWeeks().slice().reverse()" :key="w">
                     <div class="flex items-stretch gap-2">
                         <div @click="openHistoryWeek(w)" class="flex-1 ios-card p-4 active:scale-[0.98] transition-transform cursor-pointer luxury-list-card">
@@ -6840,6 +6855,18 @@ ${bottomLines.join('\n')}`;
                 
                 calculateWeeklyCompensation(w) {
                     return (this.calculateWeeklyGoal(w) - this.calculateWeeklyApprovedTotal(w)) + this.calculateWeeklyExtraTotal(w);
+                },
+
+                // Veckor där inget är registrerat i Utbetalt men det finns ersättning att få
+                getUnpaidWeeks() {
+                    return this.getAvailableWeeks().filter(w => {
+                        const paid = parseFloat((this.weeklySettings[w] || {}).summan) || 0;
+                        return paid <= 0 && this.calculateWeeklyCompensation(w) > 0;
+                    });
+                },
+
+                getUnpaidTotal() {
+                    return this.getUnpaidWeeks().reduce((sum, w) => sum + this.calculateWeeklyCompensation(w), 0);
                 },
 
                 calculateResult() { 
