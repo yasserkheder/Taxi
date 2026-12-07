@@ -2009,53 +2009,31 @@
         }
         .period-time-input::-webkit-date-and-time-value { text-align: center; }
         .period-time-input::-webkit-calendar-picker-indicator { display: none; }
-        .unpaid-card {
-            position: relative;
-            overflow: hidden;
-            border-radius: 20px;
-            padding: 1rem 1rem 0.95rem;
-            box-shadow: 0 20px 34px -28px rgba(15, 23, 42, 0.4), 0 18px 32px -30px rgba(244, 63, 94, 0.3);
+        .unpaid-box {
+            padding: 1rem;
+            border-radius: 18px;
+            border: 1px solid rgba(244, 63, 94, 0.28);
+            background: rgba(255, 241, 242, 0.75);
+            box-shadow: 0 18px 32px -26px rgba(15, 23, 42, 0.34), 0 10px 20px -20px rgba(244, 63, 94, 0.2);
         }
-        .unpaid-card::before {
-            content: "";
-            position: absolute;
-            inset: 0 auto auto 0;
-            width: 100%;
-            height: 4px;
-            background: linear-gradient(90deg, rgba(225, 29, 72, 0.9), rgba(251, 113, 133, 0.55), transparent);
-        }
-        .unpaid-head { display: flex; align-items: center; gap: 0.75rem; }
-        .unpaid-icon {
-            flex: 0 0 auto;
-            width: 40px; height: 40px;
-            border-radius: 12px;
-            display: flex; align-items: center; justify-content: center;
-            color: #fff;
-            background: linear-gradient(135deg, #e11d48, #fb7185);
-            box-shadow: 0 12px 20px -14px rgba(225, 29, 72, 0.8);
-        }
-        .unpaid-title { flex: 1 1 auto; min-width: 0; }
-        .unpaid-label { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; }
+        .unpaid-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+        .unpaid-label { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fb7185; }
         .unpaid-sub { font-size: 12px; font-weight: 700; color: #64748b; margin-top: 2px; }
         .unpaid-total { flex: 0 0 auto; font-size: 1.35rem; font-weight: 900; letter-spacing: -0.02em; color: #e11d48; white-space: nowrap; }
-        .unpaid-weeks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(148, 163, 184, 0.18); }
+        .unpaid-weeks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.8rem; }
         .unpaid-week-chip {
-            display: inline-flex; align-items: center; gap: 6px;
+            display: inline-flex; align-items: center; gap: 4px;
             white-space: nowrap;
-            padding: 4px 10px 4px 4px;
-            border-radius: 12px;
-            background: rgba(255, 241, 242, 0.9);
-            border: 1px solid rgba(254, 205, 211, 0.9);
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid #fecdd3;
+            font-size: 12px; font-weight: 800; line-height: 1.3;
             cursor: pointer;
-            transition: transform 0.15s ease;
         }
         .unpaid-week-chip:active { transform: scale(0.96); }
-        .unpaid-week-badge {
-            background: linear-gradient(135deg, #2563eb, #0ea5e9);
-            color: #fff; font-size: 11px; font-weight: 900;
-            padding: 3px 7px; border-radius: 8px; line-height: 1.2;
-        }
-        .unpaid-week-amount { font-size: 12px; font-weight: 800; color: #e11d48; line-height: 1.2; }
+        .unpaid-week-no { color: #2563eb; }
+        .unpaid-week-amount { color: #e11d48; }
 </style>
 </head>
 <body x-data="app()" x-init="init()" class="min-h-screen">
@@ -2365,321 +2343,20 @@
 
             <!-- SUMMARY LIST -->
             <div x-show="!showDetails" class="space-y-3">
-                <div x-show="getUnpaidWeeks().length > 0" class="ios-card unpaid-card">
+                <div x-show="getUnpaidWeeks().length > 0" class="ios-card unpaid-box">
                     <div class="unpaid-head">
-                        <div class="unpaid-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                        </div>
-                        <div class="unpaid-title">
+                        <div>
                             <p class="unpaid-label">Ej utbetalt</p>
                             <p class="unpaid-sub" x-text="getUnpaidWeeks().length + (getUnpaidWeeks().length === 1 ? ' vecka' : ' veckor') + ' utan utbetalning'"></p>
                         </div>
-                        <div class="unpaid-total autofit-number" x-text="formatCurrency(getUnpaidTotal())"></div>
+                        <div class="unpaid-total" x-text="formatCurrency(getUnpaidTotal())"></div>
                     </div>
                     <div class="unpaid-weeks">
-                        <template x-for="uw in getUnpaidWeeks().slice().reverse()" :key="'unpaid-' + uw">
-                            <div role="button" tabindex="0" @click="openHistoryWeek(uw)" class="unpaid-week-chip">
-                                <span class="unpaid-week-badge" x-text="'V.' + uw"></span>
-                                <span class="unpaid-week-amount" x-text="formatCurrency(calculateWeeklyCompensation(uw))"></span>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-                <template x-for="w in getAvailableWeeks().slice().reverse()" :key="w">
-                        <option :value="w" x-text="w"></option>
-                    </template>
-                </select>
-            </div>
-        </div>
-    </header>
-
-    <input type="file" x-ref="receiptOcrFile" accept="image/*" @change="handleReceiptOcrFile($event)" style="display:none">
-
-    <!-- Main Content -->
-    <main class="max-w-4xl mx-auto px-4 pb-32">
-        
-        <!-- DASHBOARD with Top Tabs -->
-        <div x-show="view === 'dashboard'" class="space-y-5" id="tour-view-dashboard">
-            <!-- Top Tabs: Ersättning | Vecka -->
-            <div class="flex gap-2 p-1 ios-card glass-tabs" id="tour-dashboard-tabs">
-                <button @click="dashboardSubView = 'overview'" 
-                        class="top-tab" 
-                        :class="dashboardSubView === 'overview' ? 'active' : ''">
-                    Ersättning
-                </button>
-                <button @click="dashboardSubView = 'week'" 
-                        class="top-tab" 
-                        :class="dashboardSubView === 'week' ? 'active' : ''">
-                    Vecka
-                </button>
-            </div>
-
-            <!-- الصفحة القديمة: Ersättning -->
-            <div x-show="dashboardSubView === 'overview'" class="space-y-5" id="dashboard-overview">
-                <div class="grid grid-cols-2 metrics-grid">
-                    <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card">
-                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Mål</span>
-                        <div class="mt-2">
-                            <div class="text-xl font-bold autofit-number" x-text="formatCurrency(calculateWeeklyGoal(selectedWeek))"></div>
-                            <div class="text-[10px] text-gray-400 mt-0.5" x-text="getGoalSubtitle()"></div>
-                        </div>
-                    </div>
-                    <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card">
-                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Utbetalt</span>
-                        <div class="mt-2">
-                            <div class="text-xl font-bold text-emerald-600 autofit-number" x-text="formatCurrency(getWeeklyData().summan)"></div>
-                            <div class="text-[10px] text-gray-400 mt-0.5 tracking-tight">Summan</div>
-                        </div>
-                    </div>
-                    <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card">
-                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Godkänd</span>
-                        <div class="mt-2">
-                            <div class="text-xl font-bold text-purple-600 autofit-number" x-text="formatCurrency(calculateApprovedTotal())"></div>
-                            <div class="text-[10px] text-gray-400 mt-0.5 tracking-tight" x-text="getApprovedSubtitle()"></div>
-                        </div>
-                    </div>
-                    <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card">
-                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Ersättning</span>
-                        <div class="mt-2">
-                            <div class="text-xl font-bold text-orange-500 autofit-number" x-text="formatCurrency(calculateCompensation())"></div>
-                            <div class="text-[10px] text-gray-400 mt-0.5 tracking-tight">Mål - Godkänd + Extra</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Result Card -->
-                <div class="ios-card overflow-hidden bg-slate-900 shadow-xl shadow-blue-900/10 text-left result-card-luxury">
-                    <div class="result-card-body">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-1">Slutresultat</p>
-                                <h2 class="font-black tracking-tighter result-card-value autofit-number" 
-                                    :class="calculateResult() <= 0 ? 'text-emerald-400' : 'text-rose-400'"
-                                    x-text="formatCurrency(calculateResult())"></h2>
-                            </div>
-                            <div :class="calculateResult() <= 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'" 
-                                 class="rounded-full backdrop-blur-md border border-white/5 animate-glow-soft result-card-icon">
-                                <template x-if="calculateResult() <= 0">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                                </template>
-                                <template x-if="calculateResult() > 0">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                                </template>
-                            </div>
-                        </div>
-                        <div class="space-y-2 border-t border-white/5 result-card-breakdown">
-                            <div class="flex justify-between text-[11px] text-slate-400">
-                                <span>Ersättning</span>
-                                <span class="font-mono text-white autofit-number" x-text="formatCurrency(calculateCompensation())"></span>
-                            </div>
-                            <div class="flex justify-between text-[11px] text-slate-400">
-                                <span>- Utbetalt (Summan)</span>
-                                <span class="font-mono text-white autofit-number" x-text="formatCurrency(getWeeklyData().summan)"></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="ios-card p-6 surface-soft" id="tour-overview-korning" style="border-top: 3px solid rgba(79, 70, 229, 0.18);">
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
-                            <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Körning</p>
-                            <h3 class="text-base font-black text-slate-900 mt-1">Snabb översikt</h3>
-                        </div>
-                        <div class="rounded-2xl bg-indigo-50 text-indigo-600 p-3 border border-indigo-100">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l1.5-5.5A2 2 0 0 0 18.56 9H5.44a2 2 0 0 0-1.94 2.5L5 17Z"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/><path d="M7 9V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V9"/></svg>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 metrics-grid mt-4">
-                        <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card bg-slate-50">
-                            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Idag</span>
-                            <div class="mt-2">
-                                <div class="text-xl font-bold text-indigo-600 autofit-number" x-text="formatCurrency(getDrivingTodaySummary().total)"></div>
-                                <div class="text-[10px] text-gray-400 mt-0.5"><span x-text="getDrivingTodaySummary().passCount"></span> pass</div>
-                            </div>
-                        </div>
-
-                        <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card bg-slate-50">
-                            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Denna vecka</span>
-                            <div class="mt-2">
-                                <div class="text-xl font-bold text-indigo-600 autofit-number" x-text="formatCurrency(getDrivingWeekSummary().total)"></div>
-                                <div class="text-[10px] text-gray-400 mt-0.5"><span x-text="getDrivingWeekSummary().days"></span> dagar • <span x-text="getDrivingWeekSummary().passCount"></span> pass</div>
-                            </div>
-                        </div>
-
-                        <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card bg-slate-50">
-                            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Denna månad</span>
-                            <div class="mt-2">
-                                <div class="text-xl font-bold text-indigo-600 autofit-number" x-text="formatCurrency(getDrivingMonthSummary().total)"></div>
-                                <div class="text-[10px] text-gray-400 mt-0.5"><span x-text="getDrivingMonthSummary().days"></span> dagar • <span x-text="getDrivingMonthSummary().passCount"></span> pass</div>
-                            </div>
-                        </div>
-
-                        <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card bg-slate-50" id="tour-overview-korning-avg">
-                            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Snitt / dag</span>
-                            <div class="mt-2">
-                                <div class="text-xl font-bold text-indigo-600 autofit-number" x-text="formatCurrency(getDrivingWeekAveragePerDay())"></div>
-                                <div class="text-[10px] text-gray-400 mt-0.5">Denna vecka</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="ios-card p-6 surface-soft" id="tour-overview-arbete" style="border-top: 3px solid rgba(234, 179, 8, 0.22);">
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
-                            <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Arbete</p>
-                            <h3 class="text-base font-black text-slate-900 mt-1">Tid & varningar</h3>
-                        </div>
-                        <div class="rounded-2xl bg-amber-50 text-amber-700 p-3 border border-amber-100">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 metrics-grid mt-4">
-                        <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card bg-slate-50" id="tour-overview-arbete-today">
-                            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Idag</span>
-                            <div class="mt-2">
-                                <div class="text-xl font-bold text-amber-700 autofit-number" x-text="formatArbeteDurationShort(getArbeteTodaySummary().work)"></div>
-                                <div class="text-[10px] text-gray-400 mt-0.5">Arbete</div>
-                            </div>
-                        </div>
-
-                        <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card bg-slate-50" id="tour-overview-arbete-week">
-                            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Denna vecka</span>
-                            <div class="mt-2">
-                                <div class="text-xl font-bold text-amber-700 autofit-number" x-text="formatArbeteDurationShort(getArbeteWeekSummary().work)"></div>
-                                <div class="text-[10px] text-gray-400 mt-0.5">Arbete</div>
-                            </div>
-                        </div>
-
-                        <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card bg-slate-50" id="tour-overview-arbete-month">
-                            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Denna månad</span>
-                            <div class="mt-2">
-                                <div class="text-xl font-bold text-amber-700 autofit-number" x-text="formatArbeteDurationShort(getArbeteMonthSummary().work)"></div>
-                                <div class="text-[10px] text-gray-400 mt-0.5">Arbete</div>
-                            </div>
-                        </div>
-
-                        <div class="ios-card p-4 flex flex-col justify-between min-h-[100px] text-left metric-card bg-slate-50" id="tour-overview-arbete-warnings">
-                            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider leading-none">Varningar</span>
-                            <div class="mt-2">
-                                <div class="text-xl font-bold text-amber-700 autofit-number" x-text="getArbeteViolationSummary().count"></div>
-                                <div class="text-[10px] text-gray-400 mt-0.5" x-text="getArbeteViolationSummary().latestLabel"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <template x-if="getArbeteRecentViolations().length > 0">
-                        <div class="mt-4 space-y-2">
-                            <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Senaste</p>
-                            <template x-for="v in getArbeteRecentViolations()" :key="v.id">
-                                <div class="bg-slate-50 rounded-2xl px-4 py-3 border border-slate-100 flex items-center justify-between gap-3">
-                                    <div class="min-w-0">
-                                        <div class="text-sm font-black text-slate-900 truncate" x-text="v.title"></div>
-                                        <div class="text-[11px] font-bold text-slate-500" x-text="v.dateLabel"></div>
-                                    </div>
-                                    <div class="text-[11px] font-black text-slate-600 whitespace-nowrap" x-text="v.timeLabel"></div>
-                                </div>
-                            </template>
-                        </div>
-                    </template>
-                </div>
-            </div>
-
-            <!-- صفحة Vecka - أيام العمل الفعلية (النشطة فقط) -->
-            <div x-show="dashboardSubView === 'week'" class="space-y-4">
-                <h2 class="text-lg font-black text-gray-700 mb-2">Vecka <span x-text="selectedWeek"></span></h2>
-                
-                <!-- مربعات أيام العمل الفعلية - فقط الأيام التي لها طلبات نشطة -->
-                <template x-if="getActiveDays().length === 0">
-                    <div class="text-center py-12">
-                        <p class="text-gray-400">Inga aktiva pass denna vecka</p>
-                    </div>
-                </template>
-                
-                <div class="grid grid-cols-2 gap-3">
-                    <template x-for="date in getActiveDays()" :key="date">
-                        <div class="day-card week-day-card">
-                            <!-- التاريخ فقط -->
-                            <div class="text-center mb-3">
-                                <span class="font-black week-date-line" x-text="date"></span>
-                                <div class="week-zone-line">
-                                    <span class="week-zone-label">Zon ( Slinga )</span>
-                                    <span class="week-zone-value" :class="isZeroValue(getDayZoneValue(date)) ? 'text-rose-500' : ''" x-text="getDayZoneValue(date)"></span>
-                                </div>
-                            </div>
-                            
-                            <!-- عدد الرحلات النشطة -->
-                            <div class="flex items-center justify-center gap-1 mb-1">
-                                <span class="text-gray-400 text-xs">🚗</span>
-                                <span class="text-sm font-bold text-gray-600" x-text="getDayOrdersCount(date) + ' pass'"></span>
-                            </div>
-                            
-                            <!-- إجمالي الدخل من الرحلات النشطة فقط مع اللون -->
-                            <div class="flex items-center justify-center gap-1">
-                                <span class="text-gray-400 text-xs">💰</span>
-                                <span class="text-lg font-black autofit-number" 
-                                      :class="isDayTargetMet(date) ? 'text-emerald-400' : 'text-rose-400'"
-                                      x-text="formatCurrency(getDayTotal(date))"></span>
-                            </div>
-
-                            <template x-if="isPeriodWeek(selectedWeek)">
-                                <div class="mt-1 space-y-0.5">
-                                    <template x-for="p in getDayPeriods(date)" :key="date + p">
-                                        <div class="text-[10px] font-bold text-center"
-                                             :class="getDayPeriodRemaining(date, p) <= 0 ? 'text-emerald-500' : 'text-rose-400'"
-                                             x-text="getPeriodShort(p) + ' ' + formatCurrency(getDayPeriodTotal(date, p)) + (getDayPeriodRemaining(date, p) > 0 ? ' · Kvar ' + formatCurrency(getDayPeriodRemaining(date, p)) : ' ✓')"></div>
-                                    </template>
-                                </div>
-                            </template>
-
-                            <template x-if="getDayExtraTotal(date) > 0">
-                                <div class="mt-1 text-[10px] text-rose-300 text-center font-bold" x-text="'🎁 Extra: ' + formatCurrency(getDayExtraTotal(date))"></div>
-                            </template>
-                            
-                            <!-- نص صغير للمقارنة -->
-                            <div class="mt-1 text-[8px] text-gray-300 text-center" 
-                                 x-text="getDayCardHint(date)"></div>
-                        </div>
-                    </template>
-                </div>
-            </div>
-        </div>
-
-        <!-- HISTORIK -->
-    <div x-show="view === 'data'" class="space-y-4 text-left" id="tour-view-ersattning">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-black tracking-tight" x-text="showDetails ? 'Vecka ' + selectedWeek : 'Ersättning'"></h2>
-                
-                <template x-if="showDetails">
-                    <button @click="showDetails = false" class="text-blue-500 font-bold text-sm flex items-center gap-1">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="15 18 9 12 15 6"/></svg> Tillbaka
-                    </button>
-                </template>
-
-                <template x-if="!showDetails">
-                    <button id="tour-ersattning-new-week" @click="addNextWeek()" class="bg-blue-50 text-blue-600 px-4 py-2 rounded-full text-xs font-bold border border-blue-100 flex items-center gap-1 shadow-sm active:scale-95 transition-transform">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg> Ny vecka
-                    </button>
-                </template>
-            </div>
-
-            <!-- SUMMARY LIST -->
-            <div x-show="!showDetails" class="space-y-3">
-                <div x-show="getUnpaidWeeks().length > 0" class="ios-card p-4 luxury-list-card" style="border: 1px solid rgba(244, 63, 94, 0.25); background: rgba(255, 241, 242, 0.7);">
-                    <div class="flex justify-between items-center gap-3">
-                        <div>
-                            <p class="text-[10px] text-rose-400 font-bold uppercase tracking-wider">Ej utbetalt</p>
-                            <p class="text-[11px] text-gray-500 font-bold mt-0.5" x-text="getUnpaidWeeks().length + (getUnpaidWeeks().length === 1 ? ' vecka utan utbetalning' : ' veckor utan utbetalning')"></p>
-                        </div>
-                        <p class="font-black text-lg text-rose-500" x-text="formatCurrency(getUnpaidTotal())"></p>
-                    </div>
-                    <div class="mt-3" style="display:flex;flex-wrap:wrap;gap:6px;">
                         <template x-for="uw in getUnpaidWeeks()" :key="'unpaid-' + uw">
-                            <div role="button" tabindex="0" @click="openHistoryWeek(uw)" class="unpaid-week-chip"
-                                 x-text="'V.' + uw + ' · ' + formatCurrency(calculateWeeklyCompensation(uw))"></div>
+                            <div role="button" tabindex="0" @click="openHistoryWeek(uw)" class="unpaid-week-chip">
+                                <span class="unpaid-week-no" x-text="'V.' + uw"></span>
+                                <span class="unpaid-week-amount" x-text="'· ' + formatCurrency(calculateWeeklyCompensation(uw))"></span>
+                            </div>
                         </template>
                     </div>
                 </div>
