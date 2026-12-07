@@ -2034,6 +2034,44 @@
         .unpaid-week-chip:active { transform: scale(0.96); }
         .unpaid-week-no { color: #2563eb; }
         .unpaid-week-amount { color: #e11d48; }
+        .month-box {
+            padding: 1rem;
+            border-radius: 18px;
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            background: rgba(255, 251, 235, 0.85);
+            box-shadow: 0 18px 32px -26px rgba(15, 23, 42, 0.34), 0 10px 20px -20px rgba(245, 158, 11, 0.25);
+        }
+        .month-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+        .month-label { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #d97706; }
+        .month-sum { font-size: 12px; font-weight: 800; color: #92400e; }
+        .month-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 0.7rem; }
+        .month-card { background: #fff; border: 1px solid #fde68a; border-radius: 14px; padding: 0.6rem 0.7rem; }
+        .month-name { font-size: 11px; font-weight: 800; color: #b45309; }
+        .month-total { font-size: 1.1rem; font-weight: 900; color: #92400e; letter-spacing: -0.01em; margin-top: 1px; white-space: nowrap; }
+        .month-paid-btn {
+            display: inline-block; margin-top: 6px;
+            font-size: 11px; font-weight: 800; color: #b45309;
+            background: rgba(254, 243, 199, 0.9); border: 1px solid #fcd34d;
+            border-radius: 999px; padding: 3px 9px; cursor: pointer;
+        }
+        .month-paid-btn:active, .month-undo:active { transform: scale(0.96); }
+        .month-paid-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.7rem; }
+        .month-paid-chip {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 11px; font-weight: 700; color: #64748b;
+            background: rgba(255, 255, 255, 0.7); border: 1px dashed #fcd34d;
+            border-radius: 999px; padding: 3px 4px 3px 10px; white-space: nowrap;
+        }
+        .month-undo { color: #2563eb; font-weight: 800; background: #fff; border-radius: 999px; padding: 2px 8px; cursor: pointer; }
+        .week-paid-note {
+            margin-top: 0.6rem;
+            font-size: 11px; font-weight: 800; color: #b45309;
+            background: rgba(255, 251, 235, 0.95);
+            border: 1px solid #fcd34d;
+            border-radius: 10px;
+            padding: 5px 9px;
+        }
+        .week-paid-note-lg { margin-top: 0; font-size: 12px; padding: 8px 12px; border-radius: 14px; }
 </style>
 </head>
 <body x-data="app()" x-init="init()" class="min-h-screen">
@@ -2355,7 +2393,30 @@
                         <template x-for="uw in getUnpaidWeeks()" :key="'unpaid-' + uw">
                             <div role="button" tabindex="0" @click="openHistoryWeek(uw)" class="unpaid-week-chip">
                                 <span class="unpaid-week-no" x-text="'V.' + uw"></span>
-                                <span class="unpaid-week-amount" x-text="'· ' + formatCurrency(calculateWeeklyCompensation(uw))"></span>
+                                <span class="unpaid-week-amount" x-text="'· ' + formatCurrency(getWeekUnpaidAmount(uw))"></span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <div x-show="getUnpaidMonths().length > 0 || getRecentPaidMonths().length > 0" class="ios-card month-box">
+                    <div class="month-head">
+                        <p class="month-label">Per månad</p>
+                        <p class="month-sum" x-show="getUnpaidMonths().length > 0" x-text="'= ' + formatCurrency(getUnpaidTotal())"></p>
+                    </div>
+                    <div class="month-grid" x-show="getUnpaidMonths().length > 0">
+                        <template x-for="m in getUnpaidMonths()" :key="'month-' + m.key">
+                            <div class="month-card">
+                                <p class="month-name" x-text="formatMonthKey(m.key)"></p>
+                                <p class="month-total" x-text="formatCurrency(m.total)"></p>
+                                <div role="button" tabindex="0" class="month-paid-btn" @click="confirmMarkMonthPaid(m.key, m.total)">Markera betald</div>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="month-paid-list" x-show="getRecentPaidMonths().length > 0">
+                        <template x-for="pk in getRecentPaidMonths()" :key="'paid-' + pk">
+                            <div class="month-paid-chip">
+                                <span x-text="'✓ ' + formatMonthKey(pk) + ' betald'"></span>
+                                <span role="button" tabindex="0" class="month-undo" @click="setMonthPaid(pk, false)">Ångra</span>
                             </div>
                         </template>
                     </div>
@@ -2378,6 +2439,7 @@
                                     <p class="font-bold text-sm text-gray-700" x-text="formatCurrency(calculateWeeklyCompensation(w))"></p>
                                 </div>
                             </div>
+                            <div x-show="getWeekPaidMonthNote(w)" class="week-paid-note" x-text="getWeekPaidMonthNote(w)"></div>
                         </div>
                         <button type="button" @click.stop.prevent="deleteWeek(w)" @touchstart.stop class="ios-card bg-rose-50/50 text-rose-500 px-4 flex items-center justify-center active:scale-90 transition-transform luxury-list-card">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
@@ -2455,6 +2517,7 @@
                         </div>
                     </div>
                 </div>
+                <div x-show="getWeekPaidMonthNote(selectedWeek)" class="week-paid-note week-paid-note-lg" x-text="getWeekPaidMonthNote(selectedWeek)"></div>
                 <div x-show="getOutsidePeriodOrders(selectedWeek).length > 0" class="rounded-2xl bg-rose-50 border border-rose-100 p-3 text-xs font-bold text-rose-600">
                     <span x-text="'⚠️ ' + getOutsidePeriodOrders(selectedWeek).length + ' order startar utanför ersättningstiderna och räknas inte i Ersättning.'"></span>
                 </div>
@@ -6884,16 +6947,124 @@ ${bottomLines.join('\n')}`;
                     return (this.calculateWeeklyGoal(w) - this.calculateWeeklyApprovedTotal(w)) + this.calculateWeeklyExtraTotal(w);
                 },
 
-                // Veckor där inget är registrerat i Utbetalt men det finns ersättning att få
+                // ===== Ej utbetalt (veckor + månader) =====
+                // Ersättning per dag i en vecka. Summan av dagarna = calculateWeeklyCompensation(w).
+                getWeekDayCompensations(w) {
+                    const days = {};
+                    const add = (date, amount) => {
+                        if (!date || !amount) return;
+                        days[date] = (days[date] || 0) + amount;
+                    };
+                    const active = this.orders.filter(o => o.veckoNu == w && o.aktiv);
+                    if (this.isPeriodWeek(w)) {
+                        this.getWeeklyPeriodBuckets(w).forEach(b => {
+                            add(b.date, Math.max(this.getPeriodPris(w, b.period) - b.total, 0));
+                        });
+                    } else {
+                        const cp = parseFloat((this.weeklySettings[w] || {}).centralPris) || 0;
+                        const totals = {};
+                        active.filter(o => !o.extra).forEach(o => {
+                            totals[o.datum] = (totals[o.datum] || 0) + (parseFloat(o.pris) || 0);
+                        });
+                        Object.entries(totals).forEach(([date, total]) => add(date, Math.max(cp - total, 0)));
+                    }
+                    active.filter(o => !!o.extra).forEach(o => add(o.datum, parseFloat(o.pris) || 0));
+                    return days;
+                },
+
+                getPaidMonths() {
+                    const list = (this.weeklySettings || {}).__paidMonths;
+                    return Array.isArray(list) ? list : [];
+                },
+
+                isMonthPaid(monthKey) {
+                    return this.getPaidMonths().includes(monthKey);
+                },
+
+                isWeekPaid(w) {
+                    return (parseFloat((this.weeklySettings[w] || {}).summan) || 0) > 0;
+                },
+
+                // Det som återstår av veckan: 0 om veckan är betald, annars dagar i obetalda månader
+                getWeekUnpaidAmount(w) {
+                    if (this.isWeekPaid(w)) return 0;
+                    return Object.entries(this.getWeekDayCompensations(w))
+                        .filter(([date]) => !this.isMonthPaid((date || '').toString().slice(0, 7)))
+                        .reduce((sum, [, amount]) => sum + amount, 0);
+                },
+
                 getUnpaidWeeks() {
-                    return this.getAvailableWeeks().filter(w => {
-                        const paid = parseFloat((this.weeklySettings[w] || {}).summan) || 0;
-                        return paid <= 0 && this.calculateWeeklyCompensation(w) > 0;
-                    });
+                    return this.getAvailableWeeks().filter(w => this.getWeekUnpaidAmount(w) > 0);
                 },
 
                 getUnpaidTotal() {
-                    return this.getUnpaidWeeks().reduce((sum, w) => sum + this.calculateWeeklyCompensation(w), 0);
+                    return this.getUnpaidWeeks().reduce((sum, w) => sum + this.getWeekUnpaidAmount(w), 0);
+                },
+
+                // Samma belopp som getUnpaidTotal, fördelat per månad efter varje dags datum
+                getUnpaidMonths() {
+                    const months = {};
+                    this.getUnpaidWeeks().forEach(w => {
+                        Object.entries(this.getWeekDayCompensations(w)).forEach(([date, amount]) => {
+                            const key = (date || '').toString().slice(0, 7);
+                            if (!/^\d{4}-\d{2}$/.test(key) || this.isMonthPaid(key)) return;
+                            months[key] = (months[key] || 0) + amount;
+                        });
+                    });
+                    return Object.entries(months)
+                        .filter(([, total]) => total > 0)
+                        .sort((a, b) => a[0].localeCompare(b[0]))
+                        .map(([key, total]) => ({ key, total }));
+                },
+
+                formatMonthKey(key) {
+                    const names = ['Januari', 'Februari', 'Mars', 'April', 'Maj', 'Juni', 'Juli', 'Augusti', 'September', 'Oktober', 'November', 'December'];
+                    const [y, m] = (key || '').split('-');
+                    const idx = parseInt(m, 10) - 1;
+                    return (names[idx] || key) + ' ' + (y || '');
+                },
+
+                // Rad för en vecka som helt eller delvis ligger i en månad markerad som betald
+                getWeekPaidMonthNote(w) {
+                    if (this.isWeekPaid(w)) return '';
+                    const dates = [...new Set(this.orders
+                        .filter(o => o.veckoNu == w && o.aktiv)
+                        .map(o => (o.datum || '').toString())
+                        .filter(Boolean))].sort();
+                    const paidDates = dates.filter(d => this.isMonthPaid(d.slice(0, 7)));
+                    if (paidDates.length === 0) return '';
+                    const shortNames = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+                    const fmt = d => parseInt(d.slice(8, 10), 10) + ' ' + (shortNames[parseInt(d.slice(5, 7), 10) - 1] || '');
+                    const months = [...new Set(paidDates.map(d => this.formatMonthKey(d.slice(0, 7)).split(' ')[0]))].join(', ');
+                    if (paidDates.length === dates.length) {
+                        return '✓ Betald via ' + months;
+                    }
+                    const span = paidDates.length === 1 ? fmt(paidDates[0]) : fmt(paidDates[0]) + '–' + fmt(paidDates[paidDates.length - 1]);
+                    return '✓ ' + span + ' betald via ' + months + ' · Kvar: ' + this.formatCurrency(this.getWeekUnpaidAmount(w));
+                },
+
+                getRecentPaidMonths() {
+                    return this.getPaidMonths().slice().sort().reverse().slice(0, 3);
+                },
+
+                confirmMarkMonthPaid(monthKey, total) {
+                    this.openConfirmModal({
+                        title: 'Markera som betald',
+                        message: 'Har ' + this.formatMonthKey(monthKey) + ' betalats (' + this.formatCurrency(total) + ')? Alla dagar i denna månad tas bort från Ej utbetalt.',
+                        icon: '✅',
+                        tone: 'work',
+                        confirmText: 'Betald',
+                        cancelText: 'Avbryt',
+                        confirmStyle: 'background: linear-gradient(135deg, #f59e0b, #d97706); color: white;',
+                        onConfirm: () => this.setMonthPaid(monthKey, true)
+                    });
+                },
+
+                setMonthPaid(monthKey, paid) {
+                    const list = this.getPaidMonths().filter(k => k !== monthKey);
+                    if (paid) list.push(monthKey);
+                    this.weeklySettings.__paidMonths = list.sort();
+                    this.saveAllToStorage();
                 },
 
                 calculateResult() { 
