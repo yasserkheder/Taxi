@@ -2073,6 +2073,7 @@
         }
         .week-paid-note-lg { margin-top: 0; font-size: 12px; padding: 8px 12px; border-radius: 14px; }
         .period-comp-line { font-size: 10px; font-weight: 800; color: #2563eb; margin-top: 2px; white-space: nowrap; }
+        .hourly-rate-line { font-size: 10px; font-weight: 800; color: #4f46e5; margin-top: 3px; white-space: nowrap; }
 </style>
 </head>
 <body x-data="app()" x-init="init()" class="min-h-screen">
@@ -2596,6 +2597,7 @@
                                 <div class="text-center">
                                     <p class="text-[9px] text-gray-400 font-bold uppercase">Min</p>
                                     <p class="font-bold text-xs" x-text="calculateOrderDuration(order)"></p>
+                                    <p x-show="getHourlyRateText(order.pris, calculateOrderDuration(order))" class="hourly-rate-line" x-text="getHourlyRateText(order.pris, calculateOrderDuration(order))"></p>
                                 </div>
                                 <div class="text-center">
                                     <p class="text-[9px] text-gray-400 font-bold uppercase text-blue-500">Total Pris</p>
@@ -3423,6 +3425,7 @@
                             <div class="text-center">
                                 <p class="text-[9px] text-gray-400 font-bold uppercase">Min</p>
                                 <p class="font-bold text-xs" x-text="calculateDrivingEntryDuration(entry)"></p>
+                                <p x-show="getHourlyRateText(entry.price, calculateDrivingEntryDuration(entry))" class="hourly-rate-line" x-text="getHourlyRateText(entry.price, calculateDrivingEntryDuration(entry))"></p>
                             </div>
                             <div class="text-center">
                                 <p class="text-[9px] text-gray-400 font-bold uppercase text-blue-500">Total Pris</p>
@@ -6040,6 +6043,14 @@ Kontant-order totalt: ${totals.kontantOrders}`;
                 calculateDrivingPeriodTotal() {
                     return this.getDrivingFilteredEntries()
                         .reduce((sum, entry) => sum + this.normalizeNumberValue(entry.price, 0), 0);
+                },
+
+                // Timpris = Total Pris ÷ orderns längd (utan moms), bara när båda finns
+                getHourlyRateText(price, minutes) {
+                    const p = this.normalizeNumberValue(price, 0);
+                    const m = parseFloat(minutes) || 0;
+                    if (p <= 0 || m <= 0) return '';
+                    return this.formatCurrency(Math.round(p * 60 / m)) + '/tim';
                 },
 
                 calculateDrivingEntryDuration(entry) {
