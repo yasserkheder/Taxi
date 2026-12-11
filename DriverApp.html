@@ -2072,6 +2072,7 @@
             padding: 5px 9px;
         }
         .week-paid-note-lg { margin-top: 0; font-size: 12px; padding: 8px 12px; border-radius: 14px; }
+        .period-comp-line { font-size: 10px; font-weight: 800; color: #2563eb; margin-top: 2px; white-space: nowrap; }
 </style>
 </head>
 <body x-data="app()" x-init="init()" class="min-h-screen">
@@ -2156,6 +2157,7 @@
                         <div class="mt-2">
                             <div class="text-xl font-bold text-orange-500 autofit-number" x-text="formatCurrency(calculateCompensation())"></div>
                             <div class="text-[10px] text-gray-400 mt-0.5 tracking-tight">Mål - Godkänd + Extra</div>
+                            <div x-show="isPeriodWeek(selectedWeek)" class="period-comp-line" x-text="getWeekPeriodCompensationText(selectedWeek)"></div>
                         </div>
                     </div>
                 </div>
@@ -2437,6 +2439,7 @@
                                 <div class="text-right">
                                     <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Ersättning</p>
                                     <p class="font-bold text-sm text-gray-700" x-text="formatCurrency(calculateWeeklyCompensation(w))"></p>
+                                    <p x-show="isPeriodWeek(w)" class="period-comp-line" x-text="getWeekPeriodCompensationText(w)"></p>
                                 </div>
                             </div>
                             <div x-show="getWeekPaidMonthNote(w)" class="week-paid-note" x-text="getWeekPaidMonthNote(w)"></div>
@@ -5245,6 +5248,10 @@
                         `Utbetalt: ${this.formatCurrency(weeklyData.summan || 0)}`,
                         `Resultat: ${this.formatCurrency(result)}`
                     ];
+                    if (this.isPeriodWeek(this.selectedWeek)) {
+                        const idx = summaryLines.findIndex(line => line.startsWith('Ersättning:'));
+                        summaryLines.splice(idx + 1, 0, `  ${this.getWeekPeriodCompensationText(this.selectedWeek)}`);
+                    }
                     if (extraTotal > 0) summaryLines.splice(2, 0, `Extra: ${this.formatCurrency(extraTotal)}`);
                     return [
                         `--- Ersättning (Vecka ${this.selectedWeek}) ---`,
@@ -7043,6 +7050,20 @@ ${bottomLines.join('\n')}`;
                     return '✓ ' + span + ' betald via ' + months + ' · Kvar: ' + this.formatCurrency(this.getWeekUnpaidAmount(w));
                 },
 
+                // Ersättning per period (AM/PM) för en vecka, utan Extra
+                getWeekPeriodCompensation(w, period) {
+                    if (!this.isPeriodWeek(w)) return 0;
+                    return this.getWeeklyPeriodBuckets(w)
+                        .filter(b => b.period === period)
+                        .reduce((sum, b) => sum + Math.max(this.getPeriodPris(w, b.period) - b.total, 0), 0);
+                },
+
+                getWeekPeriodCompensationText(w) {
+                    if (!this.isPeriodWeek(w)) return '';
+                    return 'AM ' + this.formatCurrency(this.getWeekPeriodCompensation(w, 'fm'))
+                        + ' · PM ' + this.formatCurrency(this.getWeekPeriodCompensation(w, 'em'));
+                },
+
                 getRecentPaidMonths() {
                     return this.getPaidMonths().slice().sort().reverse().slice(0, 3);
                 },
@@ -7125,7 +7146,12 @@ ${bottomLines.join('\n')}`;
                     ];
                     if (extraTotal > 0) summaryLines.push(`🎁 Extra: ${this.formatCurrency(extraTotal)}`);
                     summaryLines.push(
-                        `💵 Ersättning: 🔴 ${this.formatCurrency(compensation)}`,
+                        `💵 Ersättning: 🔴 ${this.formatCurrency(compensation)}`
+                    );
+                    if (this.isPeriodWeek(this.selectedWeek)) {
+                        summaryLines.push(`   ☀️ AM ${this.formatCurrency(this.getWeekPeriodCompensation(this.selectedWeek, 'fm'))} · 🌇 PM ${this.formatCurrency(this.getWeekPeriodCompensation(this.selectedWeek, 'em'))}`);
+                    }
+                    summaryLines.push(
                         `🏦 Utbetalt: ${this.formatCurrency(weeklyData.summan || 0)}`,
                         `📈 Resultat: ${this.formatCurrency(result)}`
                     );
