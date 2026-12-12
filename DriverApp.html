@@ -2081,6 +2081,15 @@
         .pay-extra { color: #059669; font-size: 12px; font-weight: 800; margin-top: 4px; }
         .month-paid-list-all { max-height: 220px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
         .month-show-all { display: inline-block; margin-top: 8px; font-size: 11px; font-weight: 800; color: #2563eb; cursor: pointer; }
+        .compensation-entry {
+            border-color: rgba(245, 158, 11, 0.5) !important;
+            background: linear-gradient(180deg, rgba(255, 252, 240, 0.99), rgba(254, 243, 199, 0.85)) !important;
+            box-shadow: 0 22px 40px -30px rgba(245, 158, 11, 0.4), 0 12px 20px -20px rgba(217, 119, 6, 0.2) !important;
+        }
+        .compensation-entry .history-order-icon,
+        .compensation-entry .driving-entry-icon { color: #d97706 !important; }
+        .pay-korning-toggle { display: flex; align-items: flex-start; gap: 8px; margin-top: 0.9rem; font-size: 12px; font-weight: 700; color: #475569; }
+        .pay-korning-toggle input { width: 18px; height: 18px; accent-color: #d97706; flex: 0 0 auto; margin-top: 1px; }
 </style>
 </head>
 <body x-data="app()" x-init="init()" class="min-h-screen">
@@ -3259,7 +3268,7 @@
                 </template>
 
                 <div class="input-group">
-                    <div class="label">Sök (Pass / Slinga / Notering)</div>
+                    <div class="label">Sök (Pass / Slinga / Notering / Datum)</div>
                     <div class="field-inline emphasis mt-1">
                         <input type="text" id="driving-search-input" x-model="drivingSearch" placeholder="Sök..." autocomplete="off">
                         <button type="button" class="kbd-toggle" x-show="(drivingSearch || '').trim().length > 0" @click.prevent.stop="drivingSearch = ''">✕</button>
@@ -3382,7 +3391,7 @@
 
             <div class="space-y-3">
                 <template x-for="entry in getDrivingEntriesForList()" :key="entry.id">
-                    <div class="ios-card p-4 relative luxury-list-card" :class="[(entry.active === false && 'opacity-40 grayscale'), entry.copiedFromErsattning ? 'copied-from-ersattning' : ''].filter(Boolean).join(' ')">
+                    <div class="ios-card p-4 relative luxury-list-card" :class="[(entry.active === false && 'opacity-40 grayscale'), entry.copiedFromErsattning ? 'copied-from-ersattning' : '', entry.isCompensation ? 'compensation-entry' : ''].filter(Boolean).join(' ')">
                         <div class="history-order-head mb-3">
                             <div class="history-order-main">
                                 <div class="history-order-icon driving-entry-icon">
@@ -3395,6 +3404,9 @@
                                         </template>
                                         <template x-if="entry.copiedFromErsattning">
                                             <span class="absolute font-black" style="top: -16px; left: -10px; font-size: 12px; color: #16a34a;">KOPIERAD</span>
+                                        </template>
+                                        <template x-if="entry.isCompensation">
+                                            <span class="absolute font-black" style="top: -16px; left: -10px; font-size: 12px; color: #d97706;">ERSÄTTNING</span>
                                         </template>
                                         <h5 class="font-bold history-order-pass" x-text="'Pass: ' + (entry.korpass || 'Körning')"></h5>
                                     </div>
@@ -3428,7 +3440,7 @@
                         <div class="history-order-summary">
                             <div class="text-center">
                                 <p class="text-[9px] text-gray-400 font-bold uppercase">Tid</p>
-                                <p class="font-bold text-xs" x-text="entry.starttid + '-' + entry.sluttid"></p>
+                                <p class="font-bold text-xs" x-text="entry.isCompensation ? 'Ersättning' : (entry.starttid + '-' + entry.sluttid)"></p>
                             </div>
                             <div class="text-center">
                                 <p class="text-[9px] text-gray-400 font-bold uppercase">Min</p>
@@ -3799,7 +3811,7 @@
                 periodForm: { from: '', to: '', paid: 0, overrideDate: '', overrideValue: '' },
                 showDetails: false,
                 showAllMonthPayments: false,
-                monthPayModal: { show: false, month: '', amount: '', error: '' },
+                monthPayModal: { show: false, month: '', amount: '', error: '', addToKorning: true },
                 confirmModal: { show: false, title: '', message: '', action: null, icon: '🗑️', tone: 'danger', confirmText: 'Ja, Radera', cancelText: 'Avbryt', confirmStyle: '' },
                 addChooserModal: { show: false },
                 weekModal: { show: false, value: '' },
@@ -5481,7 +5493,9 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                         active: data.active !== false && data.aktiv !== false,
                         copiedFromErsattning: !!data.copiedFromErsattning,
                         sourceOrderId: data.sourceOrderId || null,
-                        notering: (data.notering || '').toString()
+                        notering: (data.notering || '').toString(),
+                        isCompensation: !!data.isCompensation,
+                        paymentId: data.paymentId || null
                     };
                 },
 
@@ -5696,7 +5710,11 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                         price: this.normalizeNumberValue(this.drivingDraft?.price, 0),
                         kontant: this.normalizeKontantValue(this.drivingDraft?.kontant, this.drivingDraft?.price),
                         active: this.drivingDraft?.active !== false,
-                        notering: (this.drivingDraft?.notering || '').toString().trim()
+                        notering: (this.drivingDraft?.notering || '').toString().trim(),
+                        ...(() => {
+                            const prev = this.isEditingDriving ? (this.drivingEntries || []).find(e => e.id === this.editingDrivingId) : null;
+                            return prev ? { isCompensation: !!prev.isCompensation, paymentId: prev.paymentId || null, copiedFromErsattning: !!prev.copiedFromErsattning, sourceOrderId: prev.sourceOrderId || null } : {};
+                        })()
                     });
                     if (!payload.korpass) {
                         alert('Fyll i Körpass.');
@@ -5754,7 +5772,21 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                             if (period.to && date > period.to) return false;
                             return true;
                         })
-                        .sort((a, b) => new Date(b.date) - new Date(a.date));
+                        .sort((a, b) => this.compareDrivingEntries(a, b));
+                },
+
+                // Nyaste dag först; inom dagen: Ersättning först, sedan senaste starttid först
+                compareDrivingEntries(a, b) {
+                    const byDate = (b.date || '').toString().localeCompare((a.date || '').toString());
+                    if (byDate !== 0) return byDate;
+                    const compA = a.isCompensation ? 1 : 0;
+                    const compB = b.isCompensation ? 1 : 0;
+                    if (compA !== compB) return compB - compA;
+                    const toMin = t => {
+                        const parts = (t || '').toString().split(':').map(n => parseInt(n, 10));
+                        return parts.length < 2 || parts.some(isNaN) ? -1 : parts[0] * 60 + parts[1];
+                    };
+                    return toMin(b.starttid) - toMin(a.starttid);
                 },
 
                 getDrivingEntriesForList() {
@@ -5765,7 +5797,8 @@ ${contactLines.length > 0 ? '\n\n--- Kontakt ---\n' + contactLines.join('\n') : 
                         const pass = (entry?.korpass || '').toString().trim().toLowerCase();
                         const slinga = this.formatZoneValue(entry?.zoneNu).toString().trim().toLowerCase();
                         const notering = (entry?.notering || '').toString().toLowerCase();
-                        return pass.includes(q) || slinga.includes(q) || notering.includes(q);
+                        const datum = (entry?.date || '').toString().toLowerCase();
+                        return pass.includes(q) || slinga.includes(q) || notering.includes(q) || datum.includes(q);
                     });
                 },
 
@@ -7108,7 +7141,7 @@ ${bottomLines.join('\n')}`;
                 },
 
                 openMonthPayModal(monthKey, total) {
-                    this.monthPayModal = { show: true, month: monthKey, amount: Math.round(total) || '', error: '' };
+                    this.monthPayModal = { show: true, month: monthKey, amount: Math.round(total) || '', error: '', addToKorning: true };
                 },
 
                 getMonthPayPreview() {
@@ -7131,9 +7164,35 @@ ${bottomLines.join('\n')}`;
                         const before = parseFloat(this.weeklySettings[r.w].summan) || 0;
                         this.weeklySettings[r.w].summan = Math.round((before + r.amount) * 100) / 100;
                     });
+                    const paymentId = 'mp-' + Date.now();
+                    let korningEntryId = null;
+                    if (m.addToKorning !== false) {
+                        const [yy, mm] = (m.month || '').split('-').map(n => parseInt(n, 10));
+                        const lastDay = this.toLocalISODate(new Date(yy, mm, 0));
+                        const shortNames = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+                        const today = this.toLocalISODate(new Date());
+                        const entry = this.createDrivingEntry({
+                            date: lastDay,
+                            zoneNu: 'Ersättning',
+                            korpass: 'Ersättning ' + (shortNames[mm - 1] || '') + ' ' + yy,
+                            starttid: '00:00',
+                            sluttid: '00:00',
+                            price: received,
+                            kontant: 0,
+                            active: true,
+                            notering: 'Registrerad ' + today + ' · Beräknat ' + this.formatCurrency(plan.calculated),
+                            isCompensation: true,
+                            paymentId
+                        });
+                        this.drivingEntries = this.drivingEntries || [];
+                        this.drivingEntries.unshift(entry);
+                        korningEntryId = entry.id;
+                        this.saveDrivingStorage();
+                    }
                     const list = this.getMonthPayments().slice();
                     list.push({
-                        id: 'mp-' + Date.now(),
+                        id: paymentId,
+                        korningEntryId,
                         month: m.month,
                         date: this.toLocalISODate(new Date()),
                         createdAt: Date.now(),
@@ -7143,7 +7202,7 @@ ${bottomLines.join('\n')}`;
                         allocations
                     });
                     this.weeklySettings.__monthPayments = list;
-                    this.monthPayModal = { show: false, month: '', amount: '', error: '' };
+                    this.monthPayModal = { show: false, month: '', amount: '', error: '', addToKorning: true };
                     this.saveAllToStorage();
                 },
 
@@ -7152,7 +7211,7 @@ ${bottomLines.join('\n')}`;
                     if (!p) return;
                     this.openConfirmModal({
                         title: 'Ångra betalning',
-                        message: 'Ta bort betalningen för ' + this.formatMonthKey(p.month) + ' (' + this.formatCurrency(p.received) + ')? Beloppen dras tillbaka från veckornas Utbetalt.',
+                        message: 'Ta bort betalningen för ' + this.formatMonthKey(p.month) + ' (' + this.formatCurrency(p.received) + ')? Beloppen dras tillbaka från veckornas Utbetalt' + (p.korningEntryId ? ' och Ersättning-raden tas bort från Körning.' : '.'),
                         icon: '↩️',
                         tone: 'rest',
                         confirmText: 'Ångra',
@@ -7165,6 +7224,9 @@ ${bottomLines.join('\n')}`;
                                 ws.summan = now > 0.005 ? Math.round(now * 100) / 100 : 0;
                             });
                             this.weeklySettings.__monthPayments = this.getMonthPayments().filter(x => x.id !== paymentId);
+                            const before = (this.drivingEntries || []).length;
+                            this.drivingEntries = (this.drivingEntries || []).filter(e => !(e.isCompensation && (e.paymentId === paymentId || (p.korningEntryId && e.id === p.korningEntryId))));
+                            if (this.drivingEntries.length !== before) this.saveDrivingStorage();
                             this.saveAllToStorage();
                         }
                     });
@@ -8413,6 +8475,10 @@ ${contactBlock}`;
                 <div x-show="getMonthPayPreview().diff > 0.5" class="pay-extra" x-text="'+' + formatCurrency(getMonthPayPreview().diff) + ' mer än beräknat – sparas bara i månadens logg'"></div>
                 <div x-show="getMonthPayPreview().diff < -0.5" class="pay-short" x-text="'−' + formatCurrency(-getMonthPayPreview().diff) + ' mindre än beräknat – blir kvar som obetalt'"></div>
             </div>
+            <label class="pay-korning-toggle">
+                <input type="checkbox" x-model="monthPayModal.addToKorning">
+                <span>Lägg till i Körning som inkomst (sista dagen i månaden)</span>
+            </label>
             <div class="flex flex-col gap-3 mt-5">
                 <button type="button" @click="saveMonthPayment()" class="w-full py-4 text-base font-black rounded-2xl active:scale-[0.97] transition-all text-white" style="background: linear-gradient(135deg, #f59e0b, #d97706);">Spara betalning</button>
                 <button type="button" @click="monthPayModal.show = false" class="w-full py-4 text-base font-bold rounded-2xl active:scale-[0.97] transition-all modal-btn-secondary">Avbryt</button>
