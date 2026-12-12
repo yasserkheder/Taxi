@@ -2079,6 +2079,8 @@
         .pay-preview-total { border-top: 1px solid #fde68a; margin-top: 4px; padding-top: 6px; color: #92400e; }
         .pay-short { color: #e11d48; font-size: 12px; font-weight: 800; }
         .pay-extra { color: #059669; font-size: 12px; font-weight: 800; margin-top: 4px; }
+        .month-paid-list-all { max-height: 220px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+        .month-show-all { display: inline-block; margin-top: 8px; font-size: 11px; font-weight: 800; color: #2563eb; cursor: pointer; }
 </style>
 </head>
 <body x-data="app()" x-init="init()" class="min-h-screen">
@@ -2420,7 +2422,7 @@
                             </div>
                         </template>
                     </div>
-                    <div class="month-paid-list" x-show="getRecentMonthPayments().length > 0">
+                    <div class="month-paid-list" :class="showAllMonthPayments ? 'month-paid-list-all' : ''" x-show="getRecentMonthPayments().length > 0">
                         <template x-for="mp in getRecentMonthPayments()" :key="mp.id">
                             <div class="month-paid-chip">
                                 <span x-text="getMonthPaymentLine(mp)"></span>
@@ -2428,6 +2430,9 @@
                             </div>
                         </template>
                     </div>
+                    <div x-show="getMonthPayments().length > 3" role="button" tabindex="0" class="month-show-all"
+                         @click="showAllMonthPayments = !showAllMonthPayments"
+                         x-text="showAllMonthPayments ? 'Dölj ▴' : 'Visa alla (' + getMonthPayments().length + ') ▾'"></div>
                 </div>
                 <template x-for="w in getAvailableWeeks().slice().reverse()" :key="w">
                     <div class="flex items-stretch gap-2">
@@ -3793,6 +3798,7 @@
                 returnToMessagePreviewOnInfoClose: false,
                 periodForm: { from: '', to: '', paid: 0, overrideDate: '', overrideValue: '' },
                 showDetails: false,
+                showAllMonthPayments: false,
                 monthPayModal: { show: false, month: '', amount: '', error: '' },
                 confirmModal: { show: false, title: '', message: '', action: null, icon: '🗑️', tone: 'danger', confirmText: 'Ja, Radera', cancelText: 'Avbryt', confirmStyle: '' },
                 addChooserModal: { show: false },
@@ -7073,7 +7079,8 @@ ${bottomLines.join('\n')}`;
                 },
 
                 getRecentMonthPayments() {
-                    return this.getMonthPayments().slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 3);
+                    const sorted = this.getMonthPayments().slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    return this.showAllMonthPayments ? sorted : sorted.slice(0, 3);
                 },
 
                 // Hur ett mottaget belopp skulle fördelas på månadens veckor (bara månadens dagar, högst det som saknas)
